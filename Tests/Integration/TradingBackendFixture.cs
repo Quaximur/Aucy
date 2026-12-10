@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Events;
 using StackExchange.Redis;
@@ -63,9 +64,11 @@ public sealed class TradingBackendFixture : IAsyncLifetime
             .WriteTo.Console()
             .CreateLogger();
 
-        builder.Services.AddSerilog((services, loggerConfig) => loggerConfig
-           .ReadFrom.Configuration(builder.Configuration)
-           .ReadFrom.Services(services));
+        builder.Services.AddLogging(logging =>
+        {
+            logging.ClearProviders();
+            logging.AddSerilog(Log.Logger);
+        });
 
         builder.Services.AddSingleton<InventoryPropertiesHelper>();
         builder.Services.AddSingleton<ItemsHelper>();
