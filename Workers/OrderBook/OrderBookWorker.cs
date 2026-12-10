@@ -4,6 +4,7 @@ using Medallion.Threading;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Data;
+using System.Runtime.InteropServices;
 
 namespace Aucy.Workers.OrderBook;
 
@@ -14,25 +15,21 @@ public sealed partial class OrderBookWorker(
     WorkerGroupNotifier groupNotifier
     )
 {
-    private class LotRow(Guid id, Guid ownerUserId, int remainingQuantity, long unitPrice, DateTime createdAt, long extraSoldoutMoney)
-    {
-        public Guid Id { get; set; } = id;
-        public Guid OwnerUserId { get; set; } = ownerUserId;
-        public int RemainingQuantity { get; set; } = remainingQuantity;
-        public long UnitPrice { get; set; } = unitPrice;
-        public DateTime CreatedAt { get; set; } = createdAt;
-        public long ExtraSoldoutMoney { get; set; } = extraSoldoutMoney;
-    }
+    private record struct LotRow(
+        Guid Id,
+        Guid OwnerUserId,
+        int RemainingQuantity,
+        long UnitPrice,
+        DateTime CreatedAt,
+        long ExtraSoldoutMoney);
 
-    private class BidRow(Guid id, Guid ownerUserId, int remainingQuantity, long unitPrice, DateTime createdAt, long extraBuyoutMoney)
-    {
-        public Guid Id { get; set; } = id;
-        public Guid OwnerUserId { get; set; } = ownerUserId;
-        public int RemainingQuantity { get; set; } = remainingQuantity;
-        public long UnitPrice { get; set; } = unitPrice;
-        public DateTime CreatedAt { get; set; } = createdAt;
-        public long ExtraBuyoutMoney { get; set; } = extraBuyoutMoney;
-    }
+    private record struct BidRow(
+        Guid Id,
+        Guid OwnerUserId,
+        int RemainingQuantity,
+        long UnitPrice,
+        DateTime CreatedAt,
+        long ExtraBuyoutMoney);
 
     // Combined shape for the single wedge query: 'L' rows map to LotRow, 'B' rows map to BidRow.
     private sealed record MatchRow(
@@ -303,10 +300,13 @@ public sealed partial class OrderBookWorker(
             IsLot = false,
         };
 
+        var lotsSpan = CollectionsMarshal.AsSpan(lots);
+        var bidsSpan = CollectionsMarshal.AsSpan(bids);
+
         while (lotIndex < lots.Count && bidIndex < bids.Count)
         {
-            var currentLot = lots[lotIndex];
-            var currentBid = bids[bidIndex];
+            ref var currentLot = ref lotsSpan[lotIndex];
+            ref var currentBid = ref bidsSpan[bidIndex];
 
             lotEvent.UserId = currentLot.OwnerUserId;
             lotEvent.OrderId = currentLot.Id;
