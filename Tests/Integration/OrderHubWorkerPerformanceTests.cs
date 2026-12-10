@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Aucy.Tests.Integration;
 
@@ -12,10 +13,11 @@ namespace Aucy.Tests.Integration;
 /// Performance test for OrderBookWorker that measures throughput and latency
 /// when processing lots and bids with configurable price overlap scenarios.
 /// </summary>
-public sealed class OrderHubWorkerPerformanceTests(TradingBackendFixture fixture)
+public sealed class OrderHubWorkerPerformanceTests(TradingBackendFixture fixture, ITestOutputHelper output)
     : IClassFixture<TradingBackendFixture>
 {
     private readonly TradingBackendFixture _fixture = fixture;
+    private readonly ITestOutputHelper _output = output;
 
     /// <summary>
     /// Test configuration for performance scenarios
@@ -117,9 +119,11 @@ Performance Test: {ScenarioName}
         };
 
         var stats = await RunPerformanceTest(itemConfig.Id, scenario);
+        var result = stats.ToString();
 
         _fixture.Services.GetRequiredService<ILogger<OrderHubWorkerPerformanceTests>>()
-            .LogInformation(stats.ToString());
+            .LogInformation(result);
+        _output.WriteLine(result);
 
         Assert.Equal(scenario.LotsCount, stats.LotsCreated);
         Assert.Equal(scenario.BidsCount, stats.BidsCreated);
@@ -168,9 +172,11 @@ Performance Test: {ScenarioName}
         };
 
         var stats = await RunPerformanceTest(itemConfig.Id, scenario);
+        var result = stats.ToString();
 
         _fixture.Services.GetRequiredService<ILogger<OrderHubWorkerPerformanceTests>>()
-            .LogInformation(stats.ToString());
+            .LogInformation(result);
+        _output.WriteLine(result);
 
         Assert.Equal(scenario.LotsCount, stats.LotsCreated);
         Assert.Equal(scenario.BidsCount, stats.BidsCreated);
