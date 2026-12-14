@@ -216,17 +216,7 @@ Performance Test: {ScenarioName}
     {
         var worker = _fixture.Services.GetRequiredService<OrderBookWorker>();
         for (var i = 0; i < 5; i++)
-        {
-            try
-            {
-                await worker.ProcessMatchingTickAsyncV3(_fixture.ItemConfigs[0].Id);
-            }
-            catch (Exception ex)
-            {
-                _fixture.Services.GetRequiredService<ILogger<OrderHubWorkerPerformanceTests>>()
-                    .LogWarning(ex, "Worker heating tick failed, but continuing with stats");
-            }
-        }
+            await worker.ProcessMatchingTickAsyncV3(_fixture.ItemConfigs[0].Id);
 
         var random = new Random(42);  // Fixed seed for reproducibility
 
@@ -242,9 +232,7 @@ Performance Test: {ScenarioName}
         // Generate available prices
         var availablePrices = new List<long>();
         for (long price = minPrice; price <= maxPrice; price += priceStep)
-        {
             availablePrices.Add(price);
-        }
 
         await using var dbScope = _fixture.Services.CreateAsyncScope();
         var db = dbScope.ServiceProvider.GetRequiredService<AucyDbContext>();
@@ -291,30 +279,14 @@ Performance Test: {ScenarioName}
         }
 
         // Batch insert lots and bids using EF Core
-        try
-        {
-            db.Lots.AddRange(lotsToCreate);
-            db.Bids.AddRange(bidsToCreate);
-            await db.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _fixture.Services.GetRequiredService<ILogger<OrderHubWorkerPerformanceTests>>()
-                .LogWarning(ex, "Failed to create test data, but continuing with stats");
-        }
+        db.Lots.AddRange(lotsToCreate);
+        db.Bids.AddRange(bidsToCreate);
+        await db.SaveChangesAsync();
 
         // Execute worker matching iteration and measure time
         var stopwatch = Stopwatch.StartNew();
 
-        try
-        {
-            await worker.ProcessMatchingTickAsyncV3(itemConfigId);
-        }
-        catch (Exception ex)
-        {
-            _fixture.Services.GetRequiredService<ILogger<OrderHubWorkerPerformanceTests>>()
-                .LogWarning(ex, "Worker processing tick failed, but continuing with stats");
-        }
+        await worker.ProcessMatchingTickAsyncV3(itemConfigId);
 
         stopwatch.Stop();
 
